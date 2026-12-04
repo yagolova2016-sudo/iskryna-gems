@@ -1,0 +1,39 @@
+:root{--bg:#f6f4ef;--ink:#1d2326;--soft:#5d676b;--line:#dcd8ce;--blue:#245f73;--wine:#9a5b2b;--card:#ebe7de}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--blue)}
+img{max-width:100%;display:block}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1,h2,.logo{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:500;line-height:1.2}
+h1{font-size:clamp(1.9rem,5vw,3rem);margin:.4em 0}
+h2{font-size:1.5rem;margin:2.2em 0 .8em}
+.top{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;justify-content:space-between;padding-top:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.logo{font-size:1.4rem;letter-spacing:.08em;text-decoration:none;color:var(--ink)}
+nav{display:flex;flex-wrap:wrap;gap:4px 20px}
+nav a{color:var(--ink);text-decoration:none;font-size:.95rem}
+nav a:hover,nav a[aria-current]{color:var(--wine);text-decoration:underline}
+.hero{padding:48px 0 24px;max-width:720px}
+.hero::before{content:"";display:block;width:96px;height:4px;background:linear-gradient(90deg,var(--wine) 50%,var(--blue) 50%)}
+.button{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;padding:12px 26px;border-radius:2px}
+.grid{list-style:none;padding:0;display:grid;gap:28px 20px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.grid a{text-decoration:none;color:var(--ink);display:block}
+.frame{display:flex;align-items:center;justify-content:center;aspect-ratio:1;background:var(--card);overflow:hidden}
+.frame img{width:100%;height:100%;object-fit:cover}
+.nophoto{color:var(--soft);font-size:.9rem}
+.name{display:block;margin-top:10px;line-height:1.4}
+.meta,.small,.posts p,.crumbs{color:var(--soft);font-size:.9rem}
+.posts{list-style:none;padding:0}
+.posts li{border-top:1px solid var(--line);padding:14px 0}
+.posts p{margin:4px 0 0}
+.product{display:grid;gap:36px;grid-template-columns:1fr 1fr}
+.gallery{display:grid;gap:12px;align-content:start}
+.product h1{font-size:2rem;margin-top:0}
+.price{font-size:1.4rem}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 20px}
+dt{color:var(--soft)}
+dd{margin:0}
+.soldmark{color:var(--wine);font-weight:600}
+.text{max-width:68ch}
+footer{border-top:1px solid var(--line);margin-top:64px;padding-top:12px;padding-bottom:28px;font-size:.9rem;color:var(--soft)}
+footer a{margin-right:18px}
+@media(max-width:720px){.product{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr;gap:20px 12px}}
