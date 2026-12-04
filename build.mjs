@@ -28,11 +28,19 @@ function load(dir) {
   });
 }
 
-const categories = load('content/categories').sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+const allCategories = load('content/categories').sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 const products = load('content/products').filter((p) => p.status !== 'hidden')
   .sort((a, b) => (a.status === 'sold') - (b.status === 'sold') || (a.order ?? 99) - (b.order ?? 99));
 const articles = load('content/articles').filter((a) => !a.draft).sort((a, b) => date(b.date).localeCompare(date(a.date)));
 const pages = load('content/pages');
+const allForms = load('content/forms').sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+const formOf = (p) => allForms.find((c) => c.slug === slugify(path.basename(String(p.form || ''))));
+const forms = allForms.filter((c) => products.some((p) => formOf(p) === c));
+const shippingNote = site.shipping_note || 'Shipped from Ukraine by air mail with tracking, carefully packaged.';
+const youtubeId = (u) => String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/)?.[1];
+const socials = [['Etsy', site.etsy_url], ['eBay', site.ebay_url], ['Instagram', site.instagram_url], ['YouTube', site.youtube_url], ['Pinterest', site.pinterest_url]].filter(([, u]) => /^https?:\/\//.test(u || ''));
+// A category appears on the site once it has at least one product.
+const categories = allCategories.filter((c) => products.some((p) => slugify(path.basename(String(p.category || ''))) === c.slug));
 const urls = [];
 
 const catOf = (p) => categories.find((c) => c.slug === slugify(path.basename(String(p.category || ''))));
@@ -59,6 +67,7 @@ ${base ? `<meta property="og:url" content="${esc(base + url)}">` : ''}
 ${image ? `<meta property="og:image" content="${esc(abs(image))}">` : ''}
 ${site.google_verification ? `<meta name="google-site-verification" content="${esc(site.google_verification)}">` : ''}
 <link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 ${schema.map(ld).join('\n')}
 </head>
 <body>
@@ -70,7 +79,8 @@ ${schema.map(ld).join('\n')}
 ${body}
 </main>
 <footer class="wrap">
-<p><a href="/shipping-returns/">Shipping &amp; returns</a> <a href="/privacy/">Privacy</a> <a href="${esc(site.etsy_url)}" rel="noopener">Etsy shop</a></p>
+<p><a href="/shipping-returns/">Shipping &amp; returns</a> <a href="/privacy/">Privacy</a>${pages.some((p) => p.slug === 'faq') ? ' <a href="/faq/">FAQ</a>' : ''}</p>
+<p>${socials.map(([n, u]) => `<a href="${esc(u)}" rel="noopener me" target="_blank">${n}</a>`).join('')}</p>
 <p>© ${new Date().getFullYear()} ${esc(site.name)}</p>
 </footer>
 </body>
@@ -102,24 +112,58 @@ const crumbs = (items) => ({
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 fs.cpSync('static', OUT, { recursive: true });
+// Fonts are served from this site, so visitors are not sent to a third party.
+fs.mkdirSync(path.join(OUT, 'fonts'), { recursive: true });
+for (const [pkg, file] of [['cormorant-garamond', 'cormorant-garamond-latin-500-normal.woff2'], ['inter', 'inter-latin-400-normal.woff2'], ['inter', 'inter-latin-500-normal.woff2']]) {
+  fs.copyFileSync(`node_modules/@fontsource/${pkg}/files/${file}`, path.join(OUT, 'fonts', file));
+}
+
+const heroImage = site.hero_image || images(products.find((p) => p.status !== 'sold' && images(p).length) || {})[0];
 
 write('/', {
   title: site.home_title,
   description: site.description,
-  schema: [{ '@context': 'https://schema.org', '@type': 'Organization', name: site.name, ...(base ? { url: base } : {}), sameAs: [site.etsy_url, site.ebay_url].filter(Boolean) }],
-  body: `<section class="hero"><h1>${esc(site.headline)}</h1><p>${esc(site.intro)}</p><a class="button" href="/shop/">See the stones</a></section>
-<h2>Available pieces</h2>${grid(products.filter((p) => p.status !== 'sold').slice(0, 6))}
-<h2>Collections</h2><ul class="posts">${categories.map((c) => `<li><a href="/collections/${c.slug}/">${esc(c.title)}</a><p>${esc(c.description)}</p></li>`).join('')}</ul>
+  schema: [{ '@context': 'https://schema.org', '@type': 'Organization', name: site.name, ...(base ? { url: base } : {}), sameAs: socials.map(([, u]) => u) }],
+  image: heroImage,
+  body: `<section class="hero${heroImage ? ' with-photo' : ''}"><div>
+<p class="eyebrow">Gemstones · Ukraine</p><h1>${esc(site.headline)}</h1><p>${esc(site.intro)}</p><a class="button" href="/shop/">Shop gemstones</a></div>
+${heroImage ? `<img src="${esc(heroImage)}" alt="${esc(site.headline)}">` : ''}</section>
+<p class="strip"><span>Natural minerals</span><span>Individual pieces</span><span>Shipped from Ukraine</span></p>
+<h2>Selected gemstones</h2>${grid(products.filter((p) => p.status !== 'sold').slice(0, 6))}
+${forms.length ? `<h2>Shop by type</h2><ul class="grid tiles">${forms.map((c) => `<li><a href="/types/${c.slug}/"><span class="name">${esc(c.title)}</span><span class="meta">${esc(c.description)}</span></a></li>`).join('')}</ul>` : ''}
+<h2>Collections</h2><ul class="grid tiles">${categories.map((c) => {
+    const pic = images(products.find((p) => catOf(p) === c && images(p).length) || {})[0];
+    return `<li><a href="/collections/${c.slug}/">${pic ? `<span class="frame">${picture(pic, c.title)}</span>` : ''}<span class="name">${esc(c.title)}</span><span class="meta">${esc(c.description)}</span></a></li>`;
+  }).join('')}</ul>
+<section class="split">
+<div><h2>From the Volyn region</h2><p>The pegmatites near Khoroshiv, formerly Volodarsk-Volynskyi, are known for topaz, beryl and quartz crystals.</p>${articles.some((a) => a.slug === 'topaz-from-volyn-ukraine') ? '<a href="/journal/topaz-from-volyn-ukraine/">Read about the origin</a>' : ''}</div>
+<div><h2>For collectors and jewellery makers</h2><p>Raw crystals for mineral collections, polished and faceted stones for jewellers, silversmiths and independent designers.</p><a href="/shop/">Browse the stones</a></div>
+</section>
+<p class="reviews"><a href="${esc(site.etsy_url)}" rel="noopener">Read buyer reviews on our Etsy shop</a></p>
 <h2>From the journal</h2>${postList(articles.slice(0, 3))}`,
 });
 
 write('/shop/', { title: 'All stones', description: site.description, body: `<h1>All stones</h1>${grid(products)}` });
+
+function video(p) {
+  if (!/^https?:\/\//.test(p.video_url || '')) return '';
+  const id = youtubeId(p.video_url);
+  const player = id ? `<iframe class="video" src="https://www.youtube-nocookie.com/embed/${id}" title="${esc(p.title)} video" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>` : '';
+  return `${player}<p><a href="${esc(p.video_url)}" rel="noopener" target="_blank">${id ? 'Watch on YouTube' : 'Watch the video of this stone'}</a></p>`;
+}
 
 for (const c of categories) {
   const url = `/collections/${c.slug}/`;
   const b = crumbs([['Home', '/'], [c.title, url]]);
   write(url, { title: c.seo_title || c.title, description: c.description, schema: [b.schema],
     body: `${b.html}<h1>${esc(c.title)}</h1>${grid(products.filter((p) => catOf(p) === c))}<div class="text">${c.html}</div>` });
+}
+
+for (const c of forms) {
+  const url = `/types/${c.slug}/`;
+  const b = crumbs([['Home', '/'], [c.title, url]]);
+  write(url, { title: c.seo_title || c.title, description: c.description, schema: [b.schema],
+    body: `${b.html}<h1>${esc(c.title)}</h1>${grid(products.filter((p) => formOf(p) === c))}<div class="text">${c.html}</div>` });
 }
 
 for (const p of products) {
@@ -129,7 +173,7 @@ for (const p of products) {
   const pics = images(p);
   const sold = p.status === 'sold';
   const description = p.description || `${p.title}. ${p.origin || ''}`.trim();
-  const facts = [['Weight', p.weight], ['Size', p.size], ['Colour', p.colour], ['Origin', p.origin], ['Treatment', p.treatment]].filter(([, v]) => v);
+  const facts = [['Type', formOf(p)?.title], ['Mineral', p.mineral], ['Weight', p.weight], ['Size', p.size], ['Colour', p.colour], ['Origin', p.origin], ['Treatment', p.treatment], ['Condition', p.condition], ['Inclusions and flaws', p.inclusions]].filter(([, v]) => v);
   const related = products.filter((x) => x !== p && x.status !== 'sold' && catOf(x) === cat).slice(0, 3);
   const schema = { '@context': 'https://schema.org', '@type': 'Product', name: p.title, description,
     ...(pics.length && base ? { image: pics.map(abs) } : {}),
@@ -139,8 +183,11 @@ for (const p of products) {
   write(url, { title: p.title, description, image: pics[0], schema: [schema, b.schema], type: 'product',
     body: `${b.html}<article class="product">
 <div class="gallery">${pics.length ? pics.map((src, i) => `<span class="frame">${picture(src, `${p.title}, photo ${i + 1}`, i === 0)}</span>`).join('') : `<span class="frame">${picture()}</span>`}</div>
-<div><h1>${esc(p.title)}</h1>${p.price && !sold ? `<p class="price">$${esc(p.price)} USD</p>` : ''}
-<dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${buy}<div class="text">${p.html}</div></div></article>
+<div><p class="eyebrow">${[p.one_of_a_kind ? 'One of a kind' : '', esc(p.origin)].filter(Boolean).join(' · ')}</p><h1>${esc(p.title)}</h1>${p.price && !sold ? `<p class="price">$${esc(p.price)} USD</p>` : ''}
+${buy}<div class="text">${p.html}</div>
+<h2 class="details">Stone details</h2><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+${video(p)}
+<p class="small">${esc(shippingNote)} <a href="/shipping-returns/">Shipping and returns</a></p></div></article>
 ${related.length ? `<h2>Similar pieces</h2>${grid(related)}` : ''}` });
 }
 
@@ -154,7 +201,7 @@ for (const a of articles) {
 }
 
 for (const p of pages) {
-  write(`/${p.slug}/`, { title: p.title, description: p.description || p.title, body: `<article class="text"><h1>${esc(p.title)}</h1>${p.html}</article>` });
+  write(`/${p.slug}/`, { title: p.title, description: p.description || p.title, body: `<article class="text"><h1>${esc(p.title)}</h1>${p.html}${p.slug === 'shipping-returns' ? `<h2>Delivery</h2><p>${esc(shippingNote)}</p>` : ''}${p.slug === 'privacy' && products.some((x) => youtubeId(x.video_url)) ? '<h2>Embedded video</h2><p>Some product pages include a YouTube player. Loading it connects your browser to YouTube, which processes data under Google\'s privacy policy.</p>' : ''}</article>` });
 }
 
 write('/404.html', { title: 'Page not found', description: 'Page not found', noindex: true, body: '<h1>Page not found</h1><p><a href="/shop/">Browse the stones</a></p>' });
