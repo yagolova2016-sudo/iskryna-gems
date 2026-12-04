@@ -15,6 +15,10 @@ content:
         type: reference
         required: true
         options: { collection: categories, value: "{path}", label: "{primary}" }
+      - name: form
+        label: "Тип камня"
+        type: reference
+        options: { collection: forms, value: "{path}", label: "{primary}" }
       - name: status
         label: Статус
         type: select
@@ -27,11 +31,16 @@ content:
       - { name: price, label: "Цена, USD", type: number }
       - { name: images, label: Фото, type: image, list: true }
       - { name: buy_url, label: "Ссылка на лот Etsy / eBay", type: string }
+      - { name: mineral, label: "Минерал (например Topaz)", type: string }
       - { name: weight, label: Вес, type: string }
       - { name: size, label: Размеры, type: string }
       - { name: colour, label: Цвет, type: string }
       - { name: origin, label: Происхождение, type: string }
       - { name: treatment, label: Обработка, type: string }
+      - { name: condition, label: "Состояние (например Natural crystal)", type: string }
+      - { name: inclusions, label: "Включения и повреждения (на английском)", type: text }
+      - { name: video_url, label: "Ссылка на видео YouTube", type: string }
+      - { name: one_of_a_kind, label: "Единственный экземпляр", type: boolean, default: false }
       - { name: description, label: "Описание для поиска (до 160 знаков)", type: text }
       - { name: order, label: "Порядок (меньше = выше)", type: number }
       - { name: body, label: Описание, type: rich-text }
@@ -52,6 +61,18 @@ content:
     label: Категории
     type: collection
     path: content/categories
+    filename: "{primary}.md"
+    view: { fields: [title, order], primary: title }
+    fields:
+      - { name: title, label: "Название (на английском)", type: string, required: true }
+      - { name: seo_title, label: Заголовок для поиска, type: string }
+      - { name: description, label: Краткое описание, type: text, required: true }
+      - { name: order, label: Порядок, type: number }
+      - { name: body, label: Текст под товарами, type: rich-text }
+  - name: forms
+    label: Типы камней
+    type: collection
+    path: content/forms
     filename: "{primary}.md"
     view: { fields: [title, order], primary: title }
     fields:
@@ -81,7 +102,12 @@ content:
       - { name: home_title, label: Заголовок главной для поиска, type: string }
       - { name: headline, label: Крупный заголовок, type: string }
       - { name: intro, label: Вступление, type: text }
+      - { name: hero_image, label: "Большое фото на главной", type: image }
       - { name: description, label: Описание для поиска, type: text }
       - { name: etsy_url, label: Магазин Etsy, type: string }
       - { name: ebay_url, label: Магазин eBay, type: string }
+      - { name: instagram_url, label: "Ссылка на Instagram", type: string }
+      - { name: youtube_url, label: "Ссылка на YouTube-канал", type: string }
+      - { name: pinterest_url, label: "Ссылка на Pinterest", type: string }
+      - { name: shipping_note, label: "Строка о доставке (на английском)", type: string }
       - { name: google_verification, label: Код подтверждения Google, type: string }
