@@ -73,16 +73,21 @@ ${schema.map(ld).join('\n')}
 <body>
 <header class="wrap top">
 <a class="logo" href="/">${esc(site.name)}</a>
-<nav>${nav.map(([h, t]) => `<a href="${h}"${h === url ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('')}</nav>
+<button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+<nav id="menu">${nav.map(([h, t]) => `<a href="${h}"${h === url ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('')}</nav>
 </header>
 <main class="wrap">
 ${body}
 </main>
 <footer class="wrap">
-<p><a href="/shipping-returns/">Shipping &amp; returns</a> <a href="/privacy/">Privacy</a>${pages.some((p) => p.slug === 'faq') ? ' <a href="/faq/">FAQ</a>' : ''}</p>
-<p>${socials.map(([n, u]) => `<a href="${esc(u)}" rel="noopener me" target="_blank">${n}</a>`).join('')}</p>
+<p class="links">${[['/shipping-returns/', 'Shipping &amp; returns'], ['/faq/', 'FAQ'], ['/privacy/', 'Privacy']].filter(([h]) => pages.some((p) => `/${p.slug}/` === h)).map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}${socials.map(([n, u]) => `<a href="${esc(u)}" rel="noopener me" target="_blank">${n}</a>`).join('')}</p>
 <p>© ${new Date().getFullYear()} ${esc(site.name)}</p>
 </footer>
+<script>document.documentElement.classList.add('js');var b=document.querySelector('.burger');b.addEventListener('click',function(){b.setAttribute('aria-expanded',document.getElementById('menu').classList.toggle('open'))})
+document.querySelectorAll('.gallery').forEach(function(g){var t=g.querySelector('.track'),c=g.querySelector('.count');if(!c)return;var n=t.children.length,at=function(){return Math.round(t.scrollLeft/t.clientWidth)};
+g.querySelectorAll('[data-step]').forEach(function(x){x.addEventListener('click',function(){t.scrollTo({left:((at()+Number(x.dataset.step)+n)%n)*t.clientWidth,behavior:'smooth'})})});
+t.addEventListener('scroll',function(){c.textContent=(at()+1)+' / '+n})});
+</script>
 </body>
 </html>
 `;
@@ -125,11 +130,11 @@ write('/', {
   description: site.description,
   schema: [{ '@context': 'https://schema.org', '@type': 'Organization', name: site.name, ...(base ? { url: base } : {}), sameAs: socials.map(([, u]) => u) }],
   image: heroImage,
-  body: `<section class="hero${heroImage ? ' with-photo' : ''}"><div>
-<p class="eyebrow">Gemstones · Ukraine</p><h1>${esc(site.headline)}</h1><p>${esc(site.intro)}</p><a class="button" href="/shop/">Shop gemstones</a></div>
-${heroImage ? `<img src="${esc(heroImage)}" alt="${esc(site.headline)}">` : ''}</section>
-<p class="strip"><span>Natural minerals</span><span>Individual pieces</span><span>Shipped from Ukraine</span></p>
-<h2>Selected gemstones</h2>${grid(products.filter((p) => p.status !== 'sold').slice(0, 6))}
+  body: `${site.hero_image ? `<img class="banner" src="${esc(site.hero_image)}" alt="${esc(site.headline)}">` : ''}
+<h1 class="home">${esc(site.headline)}</h1>
+${grid(products.filter((p) => p.status !== 'sold').slice(0, 8))}
+<p class="all"><a class="button" href="/shop/">View all stones</a></p>
+<p class="about-line">${esc(site.intro)}</p>
 ${forms.length ? `<h2>Shop by type</h2><ul class="grid tiles">${forms.map((c) => `<li><a href="/types/${c.slug}/"><span class="name">${esc(c.title)}</span><span class="meta">${esc(c.description)}</span></a></li>`).join('')}</ul>` : ''}
 <h2>Collections</h2><ul class="grid tiles">${categories.map((c) => {
     const pic = images(products.find((p) => catOf(p) === c && images(p).length) || {})[0];
@@ -145,11 +150,16 @@ ${forms.length ? `<h2>Shop by type</h2><ul class="grid tiles">${forms.map((c) =>
 
 write('/shop/', { title: 'All stones', description: site.description, body: `<h1>All stones</h1>${grid(products)}` });
 
-function video(p) {
-  if (!/^https?:\/\//.test(p.video_url || '')) return '';
-  const id = youtubeId(p.video_url);
-  const player = id ? `<iframe class="video" src="https://www.youtube-nocookie.com/embed/${id}" title="${esc(p.title)} video" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>` : '';
-  return `${player}<p><a href="${esc(p.video_url)}" rel="noopener" target="_blank">${id ? 'Watch on YouTube' : 'Watch the video of this stone'}</a></p>`;
+function gallery(p) {
+  const slides = images(p).map((src, i) => picture(src, `${p.title}, photo ${i + 1}`, i === 0));
+  const link = /^https?:\/\//.test(p.video_url || '') ? p.video_url : '';
+  const id = youtubeId(link);
+  // The video is the second slide, right after the main photo.
+  if (id) slides.splice(1, 0, `<iframe src="https://www.youtube-nocookie.com/embed/${id}" title="${esc(p.title)} video" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`);
+  if (!slides.length) slides.push(picture());
+  return `<div class="gallery"><div class="track">${slides.map((x) => `<div class="frame slide">${x}</div>`).join('')}</div>
+${slides.length > 1 ? `<div class="controls"><button type="button" data-step="-1" aria-label="Previous">‹</button><span class="count">1 / ${slides.length}</span><button type="button" data-step="1" aria-label="Next">›</button></div>` : ''}
+${link ? `<p class="small"><a href="${esc(link)}" rel="noopener" target="_blank">${id ? 'Watch on YouTube' : 'Watch the video of this stone'}</a></p>` : ''}</div>`;
 }
 
 for (const c of categories) {
@@ -182,11 +192,10 @@ for (const p of products) {
     : p.buy_url ? `<a class="button" href="${esc(p.buy_url)}" rel="noopener">Buy on ${market(p.buy_url)}</a><p class="small">Payment and checkout take place on ${market(p.buy_url)}.</p>` : '';
   write(url, { title: p.title, description, image: pics[0], schema: [schema, b.schema], type: 'product',
     body: `${b.html}<article class="product">
-<div class="gallery">${pics.length ? pics.map((src, i) => `<span class="frame">${picture(src, `${p.title}, photo ${i + 1}`, i === 0)}</span>`).join('') : `<span class="frame">${picture()}</span>`}</div>
+${gallery(p)}
 <div><p class="eyebrow">${[p.one_of_a_kind ? 'One of a kind' : '', esc(p.origin)].filter(Boolean).join(' · ')}</p><h1>${esc(p.title)}</h1>${p.price && !sold ? `<p class="price">$${esc(p.price)} USD</p>` : ''}
 ${buy}<div class="text">${p.html}</div>
 <h2 class="details">Stone details</h2><dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-${video(p)}
 <p class="small">${esc(shippingNote)} <a href="/shipping-returns/">Shipping and returns</a></p></div></article>
 ${related.length ? `<h2>Similar pieces</h2>${grid(related)}` : ''}` });
 }
