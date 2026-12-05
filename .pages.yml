@@ -39,7 +39,7 @@ content:
       - { name: treatment, label: Обработка, type: string }
       - { name: condition, label: "Состояние (например Natural crystal)", type: string }
       - { name: inclusions, label: "Включения и повреждения (на английском)", type: text }
-      - { name: video_url, label: "Ссылка на видео YouTube", type: string }
+      - { name: video_url, label: "Ссылка на видео YouTube (в карусели товара)", type: string }
       - { name: one_of_a_kind, label: "Единственный экземпляр", type: boolean, default: false }
       - { name: description, label: "Описание для поиска (до 160 знаков)", type: text }
       - { name: order, label: "Порядок (меньше = выше)", type: number }
@@ -109,5 +109,7 @@ content:
       - { name: instagram_url, label: "Ссылка на Instagram", type: string }
       - { name: youtube_url, label: "Ссылка на YouTube-канал", type: string }
       - { name: pinterest_url, label: "Ссылка на Pinterest", type: string }
+      - { name: shipping_note, label: "Строка о доставке (на английском)", type: string }
+      - { name: google_verification, label: Код подтверждения Google, type: string }
       - { name: shipping_note, label: "Строка о доставке (на английском)", type: string }
       - { name: google_verification, label: Код подтверждения Google, type: string }
